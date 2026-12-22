@@ -288,7 +288,7 @@ def test_open_properties(qtbot, qapp_cls_):
 
 def test_change_id(qtbot, qapp_cls_):
     opts = find_blocks(qapp_cls_.MainWindow.currentFlowgraph, "options")
-    assert opts.params["title"].value == "Not titled yet"
+    assert opts.params["id"].value == "default"
     qtbot.mouseDClick(
         qapp_cls_.MainWindow.currentView.viewport(),
         Qt.MouseButton.LeftButton,
@@ -297,21 +297,22 @@ def test_change_id(qtbot, qapp_cls_):
         ),
     )
     qtbot.wait(100)
-    qtbot.mouseDClick(
+    qtbot.mouseClick(
         opts.gui.props_dialog.edit_params[0],
         Qt.MouseButton.LeftButton,
     )
+    qtbot.keyClick(qapp_cls_.focusWidget(), Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
     type_text(qtbot, qapp_cls_, "changed")
     qtbot.wait(100)
     keystroke(qtbot, qapp_cls_, Qt.Key.Key_Enter)
-    assert opts.params["title"].value == "Not changed yet"
+    assert opts.params["id"].value == "changed"
     qtbot.wait(100)
     keystroke(qtbot, qapp_cls_, Qt.Key.Key_Enter)
     qtbot.wait(100)
     undo(qtbot, qapp_cls_)
-    assert opts.params["title"].value == "Not titled yet"
+    assert opts.params["id"].value == "default"
     redo(qtbot, qapp_cls_)
-    assert opts.params["title"].value == "Not changed yet"
+    assert opts.params["id"].value == "changed"
 
 
 def test_rotate_block(qtbot, qapp_cls_):
