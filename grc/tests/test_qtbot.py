@@ -13,7 +13,7 @@ import pyautogui as pag
 import logging
 
 from PyQt6 import QtTest
-from PyQt6.QtCore import QPointF, QTimer, Qt
+from PyQt6.QtCore import QEvent, QPointF, QTimer, Qt
 from PyQt6.QtGui import QKeySequence
 from PyQt6.QtWidgets import QFileDialog, QMessageBox
 from os import path, remove
@@ -26,9 +26,13 @@ from grc.gui_qt.Platform import Platform
 
 log = logging.getLogger("grc")
 
+# Keeps the QApplication alive past fixture teardown; destroying it there segfaults
+_app = None
+
 
 @pytest.fixture(scope="session")
 def qapp_cls_():
+    global _app
     settings = properties.Properties([])
     settings.argv = [""]
 
@@ -61,7 +65,13 @@ def qapp_cls_():
     model.build_library()
     app = Application(settings, model, [])
     app.MainWindow.showMaximized()
-    return app
+    _app = app
+    yield app
+
+    # Destroy the widgets while the application is still fully alive. Leaving this
+    # to PyQt's cleanup at interpreter exit segfaults intermittently.
+    app.MainWindow.deleteLater()
+    app.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
 
 
 def global_pos(block, view):
